@@ -182,6 +182,7 @@ tbody tr:hover{background:#f0f6f2}
   <strong data-ver>۱۷ آبان ۱۴۰۵، ساعت ۰۶:۴۴</strong>
 </div>
 <div class="warn hidden">اطلاعات اتصال فقط در همین مرورگر ذخیره می‌شود. کلید <b>service_role</b> یا کلید مخفی را اینجا وارد نکنید؛ فقط Project URL و کلید عمومی publishable.</div>
+<div id="loginView">
 <div class="grid" style="margin-top:12px">
 <div class="hidden"><label for="url">Project URL</label><input id="url" placeholder="https://....supabase.co" autocomplete="url"></div>
 <div class="hidden"><label for="key">Publishable / anon key</label><input id="key" placeholder="sb_publishable_... یا کلید anon" autocomplete="off"></div>
@@ -189,7 +190,22 @@ tbody tr:hover{background:#f0f6f2}
 <div><label for="password">رمز عبور</label><input id="password" type="password" autocomplete="current-password"><label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="showPw" style="width:auto;margin:0"> نمایش رمز</label></div>
 </div>
 <div class="inline"><button id="saveConfig" class="secondary hidden">ذخیره تنظیمات</button><button id="login">ورود به دفتر حساب</button></div>
-<div class="inline"><button id="signup" class="secondary">ساخت حساب (در صورت نیاز)</button><button id="forgot" class="secondary">فراموشی رمز عبور</button></div>
+<div class="inline"><button id="signup" class="secondary">ساخت حساب جدید</button><button id="forgot" class="secondary">فراموشی رمز عبور</button></div>
+</div>
+<div id="signupView" class="hidden">
+<h2>ساخت حساب جدید</h2>
+<p class="muted">ایمیل خود را وارد کن. لینک تأیید برایت ارسال می‌شود؛ بعد از تأیید، رمز عبورت را تعیین می‌کنی.</p>
+<label for="signupEmail">ایمیل</label><input id="signupEmail" type="email" autocomplete="email" placeholder="name@example.com">
+<button id="sendSignupEmail">ارسال لینک تأیید</button>
+<button id="backToLogin" class="secondary">بازگشت به ورود</button>
+</div>
+<div id="signupPasswordView" class="hidden">
+<h2>تعیین رمز عبور</h2>
+<p class="muted">ایمیلت تأیید شد. حالا رمز دلخواهت را وارد و تکرار کن.</p>
+<label for="signupPw">رمز عبور (حداقل ۶ کاراکتر)</label><input id="signupPw" type="password" autocomplete="new-password">
+<label for="signupPw2">تکرار رمز عبور</label><input id="signupPw2" type="password" autocomplete="new-password">
+<button id="finishSignup">تأیید رمز و ورود به برنامه</button>
+</div>
 <div id="authStatus" class="status" role="status">هنوز وارد نشده‌اید.</div>
 <div id="recoveryBox" class="hidden"><h2>تعیین رمز جدید</h2><label for="newPw">رمز جدید</label><input id="newPw" type="password" autocomplete="new-password"><label for="newPw2">تکرار رمز جدید</label><input id="newPw2" type="password" autocomplete="new-password"><button id="savePw">ذخیره رمز جدید</button></div>
 <p class="muted">این نسخه برای استفاده شخصی طراحی شده است. پس از ورود، هر ردیف جدید با شناسه حساب شما ثبت می‌شود.</p>
@@ -419,7 +435,20 @@ $('login').onclick=async()=>{
  }
 };
 $('showPw').onchange=()=>{$('password').type=$('showPw').checked?'text':'password'};
-$('signup').onclick=async()=>{try{const c=setupClient();const {data,error}=await c.auth.signUp({email:$('email').value.trim(),password:$('password').value});if(error)throw error;if(data.session){await saveOfflinePassword(data.user.id,$('password').value);await onSignedIn(data.user, true)}else{say('authStatus','درخواست ساخت حساب ثبت شد. اگر تأیید ایمیل فعال است، ایمیل را تأیید کن؛ سپس وارد شو.')}}catch(e){say('authStatus','ساخت حساب انجام نشد. '+await explain(e))}};
+$('signup').onclick=()=>{ $('loginView').classList.add('hidden'); $('signupView').classList.remove('hidden'); $('signupEmail').value=$('email').value.trim(); $('authStatus').textContent='برای ساخت حساب، ایمیل خود را وارد کن.'; };
+$('backToLogin').onclick=()=>{ $('signupView').classList.add('hidden'); $('signupPasswordView').classList.add('hidden'); $('loginView').classList.remove('hidden'); $('authStatus').textContent=''; };
+$('sendSignupEmail').onclick=async()=>{try{
+ const em=$('signupEmail').value.trim().toLowerCase(); if(!em)throw Error('ایمیل را وارد کن.');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))throw Error('ساختار ایمیل معتبر نیست.');
+ const c=setupClient();
+ // Supabase signUp requires an initial password. Use a cryptographically random temporary password;
+ // the user chooses their real password only after confirming the email.
+ const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);const tempPw=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')+'aA1!';
+ const {data,error}=await c.auth.signUp({email:em,password:tempPw,options:{emailRedirectTo:'https://meysamadabi65.github.io/Nabat-gold-gallery/?flow=signup'}});
+ if(error)throw error;
+ $('authStatus').textContent='لینک تأیید به ایمیل ارسال شد. ایمیل و پوشه هرزنامه را بررسی کن؛ پس از زدن لینک، به همین برنامه برمی‌گردی و رمزت را تعیین می‌کنی.';
+ $('sendSignupEmail').disabled=true;
+ }catch(e){$('authStatus').textContent='ثبت‌نام انجام نشد: '+rawMsg(e)+' | '+await explain(e);}};
 $('logout').onclick=async()=>{const n=queue.length;try{if(client)await client.auth.signOut()}catch(e){}try{const u=cachedUser();localStorage.removeItem('ledgerUser');if(u&&u.id)localStorage.removeItem('ledgerOfflineAuth:'+u.id)}catch(e){}currentUser=null;customers=[];transactions=[];entries=[];queue=[];flushing=false;$('app').classList.add('hidden');$('setup').classList.remove('hidden');say('authStatus','خارج شدید.'+(n?' '+n+' تغییر همگام‌نشده روی این دستگاه می‌ماند و پس از ورود دوباره ارسال می‌شود.':''));window.scrollTo({top:0,behavior:'smooth'});};
 const CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const selRemap={};let entries=[],cfErr='',queue=[],tmpSeq=0,flushing=false,syncErr='';
@@ -856,8 +885,23 @@ $('bkFile').onchange=async()=>{const f=$('bkFile').files[0];$('bkFile').value=''
  pendingRestore=d;$('bkRestore').textContent='تأیید بازیابی';say('bkInfo','پشتیبان '+new Date(d.savedAt).toLocaleString('fa-IR')+' با '+d.customers.length+' مشتری، '+d.transactions.length+' تراکنش و '+(d.queue||[]).length+' تغییر همگام‌نشده. برای تأیید، دکمه «تأیید بازیابی» را بزن.');setTimeout(()=>{pendingRestore=null;$('bkRestore').textContent='بازیابی از فایل'},30000);}catch(e){say('bkInfo','بازیابی ناموفق بود: '+msg(e))}};
 $('bkRestore').onclick=()=>{if(pendingRestore){const d=pendingRestore;pendingRestore=null;$('bkRestore').textContent='بازیابی از فایل';customers=d.customers;transactions=d.transactions;entries=d.entries||[];queue=d.queue||[];persist();renderAll();syncNow();say('bkInfo','بازیابی انجام شد.');}else $('bkFile').click();};
 let recoveryMode=/type=recovery/.test(location.hash);
+let signupVerifyMode=/type=signup/.test(location.hash)||new URLSearchParams(location.search).get('flow')==='signup';
 function showRecovery(){$('recoveryBox').classList.remove('hidden');say('authStatus','رمز جدید خودت را تعیین کن.')}
-if(recoveryMode)showRecovery();else if(/error_code=/.test(location.hash))say('authStatus','لینک تغییر رمز منقضی یا استفاده‌شده است؛ دوباره «فراموشی رمز عبور» را بزن.');
+function showSignupPassword(){ $('loginView').classList.add('hidden'); $('signupView').classList.add('hidden'); $('signupPasswordView').classList.remove('hidden'); $('recoveryBox').classList.add('hidden'); say('authStatus','ایمیل تأیید شد؛ رمز عبورت را تعیین کن.'); }
+if(signupVerifyMode)showSignupPassword();
+else if(recoveryMode)showRecovery();
+else if(/error_code=/.test(location.hash))say('authStatus','لینک تأیید یا تغییر رمز منقضی یا نامعتبر است؛ دوباره درخواست لینک بده.');
+$('finishSignup').onclick=async()=>{try{
+ const a=$('signupPw').value,b=$('signupPw2').value;
+ if(a.length<6)throw Error('رمز باید حداقل ۶ کاراکتر باشد.');
+ if(a!==b)throw Error('رمز و تکرار آن یکسان نیستند.');
+ if(!client)setupClient();
+ const r=await client.auth.updateUser({password:a}); if(r.error)throw r.error;
+ if(!r.data?.user?.id)throw Error('حساب تأیید شد اما نشست ورود پیدا نشد؛ لینک ایمیل را دوباره باز کن.');
+ await saveOfflinePassword(r.data.user.id,a); signupVerifyMode=false;
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+ await onSignedIn(r.data.user,true);
+ }catch(e){say('authStatus','تکمیل ثبت‌نام انجام نشد: '+rawMsg(e)+' | '+await explain(e));}};
 $('forgot').onclick=async()=>{try{if(location.protocol.indexOf('http')!==0)throw Error('این قابلیت فقط روی آدرس سایت (https) کار می‌کند، نه فایل محلی.');const c=setupClient();const em=$('email').value.trim().toLowerCase();if(!em)throw Error('اول ایمیل حساب را وارد کن.');const r=await c.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(r.error)throw r.error;say('authStatus','اگر این ایمیل ثبت شده باشد، لینک تغییر رمز برایش ارسال شد. ایمیل (و پوشه اسپم) را چک کن و لینک را روی همین گوشی باز کن.')}catch(e){say('authStatus','ارسال انجام نشد. '+await explain(e))}};
 $('savePw').onclick=async()=>{try{const a=$('newPw').value,b=$('newPw2').value;if(a.length<6)throw Error('رمز باید حداقل ۶ کاراکتر باشد.');if(a!==b)throw Error('تکرار رمز یکی نیست.');const r=await client.auth.updateUser({password:a});if(r.error)throw r.error;await saveOfflinePassword(currentUser.id,a);recoveryMode=false;$('recoveryBox').classList.add('hidden');try{history.replaceState(null,'',location.pathname)}catch(e){}say('authStatus','رمز جدید ذخیره شد.');await onSignedIn(r.data.user,true)}catch(e){say('authStatus','تغییر رمز انجام نشد. '+await explain(e))}};
 function showQuick(on){$('quickCust').classList.toggle('hidden',!on);if(on)$('qName').focus()}
@@ -1089,11 +1133,12 @@ window.addEventListener('online',async()=>{
  if(ok){
    try{
      const r=await client.auth.getSession();
-     if(recoveryMode)showRecovery();
+     if(signupVerifyMode)showSignupPassword();
+     else if(recoveryMode)showRecovery();
      else if(navigator.onLine&&r.data&&r.data.session)await onSignedIn(r.data.session.user, true);
    }catch(e){/* در حالت آفلاین، ورود فقط از فرم و پس از بررسی رمز انجام می‌شود. */}
    client.auth.onAuthStateChange((_e,session)=>{
-     if(!recoveryMode&&session && (!currentUser || currentUser.id!==session.user.id)){
+     if(!recoveryMode&&!signupVerifyMode&&session && (!currentUser || currentUser.id!==session.user.id)){ 
        onSignedIn(session.user, true).catch(e=>say('authStatus',msg(e)));
      }
    });
