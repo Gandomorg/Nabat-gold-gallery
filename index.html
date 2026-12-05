@@ -577,12 +577,23 @@ async function openGallery(id){
 async function onSignedIn(user, force=false){
  if(currentUser&&!force&&currentUser.id===user.id&&selectedGalleryId){await syncNow();return;}
  currentUser=user;try{localStorage.setItem('ledgerUser',JSON.stringify({id:user.id,email:user.email}))}catch(e){}
+ if(!navigator.onLine){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('nabatAccess:'+user.id)||'null')}catch(e){}
+  if(!saved||!Array.isArray(saved.galleries))throw new Error('برای ورود آفلاین، دسترسی گالری این حساب قبلاً روی این دستگاه ذخیره نشده است. یک‌بار با اینترنت وارد شو.');
+  isPlatformAdmin=!!saved.isPlatformAdmin;accessibleGalleries=saved.galleries||[];$('platformAdminBtn').classList.toggle('hidden',!isPlatformAdmin);$('setup').classList.remove('hidden');$('app').classList.add('hidden');
+  ['loginView','signupView','signupPasswordView','gallerySelectView','requestGalleryView','platformAdminView'].forEach(id=>$(id).classList.add('hidden'));
+  if(accessibleGalleries.length===1){await openGallery(accessibleGalleries[0].id);say('netStatus','آفلاین — فقط داده‌های ذخیره‌شده همین گالری نمایش داده می‌شود.');return;}
+  if(accessibleGalleries.length>1){$('gallerySelectView').classList.remove('hidden');$('galleryChoice').innerHTML=accessibleGalleries.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');return;}
+  if(isPlatformAdmin){$('platformAdminView').classList.remove('hidden');$('adminRequestStatus').textContent='برای مدیریت درخواست‌ها اینترنت لازم است.';return;}
+  $('requestGalleryView').classList.remove('hidden');$('requestGalleryStatus').textContent='برای ثبت درخواست ایجاد گالری، اینترنت را وصل کن.';$('submitGalleryRequest').disabled=true;return;
+ }
  const [ar,mr]=await Promise.all([
   client.from('platform_admins').select('user_id').eq('user_id',user.id).maybeSingle(),
   client.from('gallery_members').select('role,gallery_id,galleries!gallery_members_gallery_id_fkey(id,name,slug,is_active)').eq('user_id',user.id)
  ]);
  if(ar.error)throw ar.error;if(mr.error)throw mr.error;isPlatformAdmin=!!ar.data;
  accessibleGalleries=(mr.data||[]).filter(m=>m.galleries&&m.galleries.is_active).map(m=>({id:m.galleries.id,name:m.galleries.name,slug:m.galleries.slug,role:m.role}));
+ try{localStorage.setItem('nabatAccess:'+user.id,JSON.stringify({isPlatformAdmin,galleries:accessibleGalleries}))}catch(e){}
  $('platformAdminBtn').classList.toggle('hidden',!isPlatformAdmin);$('setup').classList.remove('hidden');$('app').classList.add('hidden');
  ['loginView','signupView','signupPasswordView','gallerySelectView','requestGalleryView','platformAdminView'].forEach(id=>$(id).classList.add('hidden'));
  if(accessibleGalleries.length===1){await openGallery(accessibleGalleries[0].id);return;}
