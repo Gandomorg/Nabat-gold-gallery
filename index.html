@@ -214,6 +214,7 @@ tbody tr:hover{background:#f0f6f2}
 <p class="muted">درخواست‌های ایجاد گالری در این بخش بررسی می‌شوند. تأیید درخواست، گالری مستقل می‌سازد و درخواست‌دهنده را مالک آن می‌کند.</p>
 <div class="inline"><button id="adminRefresh" class="secondary">تازه‌سازی درخواست‌ها</button><button id="adminBack" class="secondary">بازگشت به گالری من</button></div>
 <div id="adminRequestStatus" class="status" role="status"></div><div id="adminRequestList" style="display:grid;gap:12px;margin-top:12px"></div>
+<h2 style="margin-top:24px">گالری‌های ثبت‌شده</h2><div id="adminGalleryStatus" class="status" role="status"></div><div id="adminGalleryList" style="display:grid;gap:10px;margin-top:12px"></div>
 <button id="adminLogout" class="secondary">خروج از حساب</button>
 </div>
 <div id="signupView" class="hidden">
@@ -598,9 +599,15 @@ $('submitGalleryRequest').onclick=async()=>{
 };
 async function adminLoadRequests(){
  if(!isPlatformAdmin)throw new Error('دسترسی مدیر کل لازم است.');$('adminRequestStatus').textContent='در حال دریافت درخواست‌ها…';
- const {data,error}=await client.from('gallery_requests').select('*').order('created_at',{ascending:false});if(error)throw error;const rows=data||[];
+ const [rq,gr]=await Promise.all([
+  client.from('gallery_requests').select('*').order('created_at',{ascending:false}),
+  client.from('galleries').select('id,name,slug,is_active,created_at').order('created_at',{ascending:false})
+ ]);
+ if(rq.error)throw rq.error;if(gr.error)throw gr.error;const rows=rq.data||[],galleries=gr.data||[];
  $('adminRequestStatus').textContent=rows.length?rows.length+' درخواست ثبت شده است.':'هنوز درخواستی ثبت نشده است.';
  $('adminRequestList').innerHTML=rows.map(r=>'<article class="card" style="margin:0;padding:14px"><b>'+esc(r.gallery_name)+'</b><div class="muted">مالک: '+esc(r.owner_name)+' · تماس: '+esc(r.phone)+'</div><div class="muted">ایمیل حساب: '+esc(r.requester_email||'ثبت نشده')+' · '+new Date(r.created_at).toLocaleString('fa-IR')+'</div><div class="muted">وضعیت: '+(r.status==='pending'?'در انتظار بررسی':r.status==='approved'?'تأییدشده':'ردشده')+'</div>'+(r.review_note?'<div class="muted">یادداشت: '+esc(r.review_note)+'</div>':'')+(r.status==='pending'?'<label style="margin-top:8px">یادداشت مدیر (اختیاری)</label><input data-review-note="'+r.id+'" placeholder="علت رد یا توضیح تأیید"><div class="inline"><button data-review="'+r.id+'" data-decision="approved">تأیید و ایجاد گالری</button><button class="danger" data-review="'+r.id+'" data-decision="rejected">رد درخواست</button></div>':'')+'</article>').join('')||'<div class="muted">درخواستی برای نمایش وجود ندارد.</div>';
+ $('adminGalleryStatus').textContent=galleries.length?galleries.length+' گالری در سامانه ثبت شده است.':'هنوز گالری‌ای ثبت نشده است.';
+ $('adminGalleryList').innerHTML=galleries.map(g=>'<article class="card" style="margin:0;padding:12px"><b>'+esc(g.name)+'</b><div class="muted">شناسه: '+esc(g.slug)+' · '+new Date(g.created_at).toLocaleDateString('fa-IR')+'</div><div class="muted">وضعیت: '+(g.is_active?'فعال':'غیرفعال')+'</div></article>').join('')||'<div class="muted">گالری‌ای برای نمایش وجود ندارد.</div>';
 }
 $('adminRefresh').onclick=()=>adminLoadRequests().catch(e=>$('adminRequestStatus').textContent=msg(e));
 $('adminRequestList').onclick=async e=>{const b=e.target.closest('button[data-review]');if(!b)return;const id=b.dataset.review,decision=b.dataset.decision;if(!confirm(decision==='approved'?'درخواست تأیید و گالری جدید ساخته شود؟ مالک درخواست‌دهنده خواهد بود.':'این درخواست رد شود؟'))return;b.disabled=true;try{const note=document.querySelector('[data-review-note="'+id+'"]')?.value||null;const {error}=await client.rpc('review_gallery_request',{p_request_id:id,p_decision:decision,p_review_note:note});if(error)throw error;await adminLoadRequests();}catch(err){$('adminRequestStatus').textContent='بررسی درخواست انجام نشد: '+msg(err);b.disabled=false;}};
