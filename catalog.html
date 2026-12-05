@@ -181,7 +181,7 @@ label{display:block;margin:10px 0 4px;font-size:.9rem;color:var(--muted)}
     <label for="cPhone">شماره تماس *</label>
     <div class="row">
       <input id="cPhone" type="tel" inputmode="tel" autocomplete="tel" style="min-width:0">
-      <button class="btn alt" id="checkPhone" type="button" style="flex:0 0 auto;padding:0 14px">بررسی شماره</button>
+      <button class="btn alt" id="checkPhone" type="button" style="flex:0 0 auto;padding:0 14px">تأیید شماره</button>
     </div>
     <div id="custFields" class="hidden">
       <label for="cName">نام شما *</label>
@@ -438,29 +438,18 @@ function setChecked(v) {
 }
 $('cPhone').addEventListener('input', () => { if (checked) { setChecked(false); say(''); } });
 const toLatin = v => v.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-$('checkPhone').onclick = async () => {
+$('checkPhone').onclick = () => {
   const phone = toLatin($('cPhone').value.trim());
   if (phone.replace(/\D/g, '').length < 10) return say('شماره تماس معتبر وارد کن.');
-  const btn = $('checkPhone'); btn.disabled = true; say('در حال بررسی…');
   $('cName').value = ''; $('cAddress').value = '';
-  try {
-    const res = await fetch(CFG.URL.replace(/\/+$/, '') + '/rest/v1/rpc/lookup_customer', {
-      method: 'POST',
-      headers: { apikey: CFG.KEY, Authorization: 'Bearer ' + CFG.KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_phone: phone, p_owners: [...new Set(chosen().map(x => x.user_id).filter(Boolean))] })
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const r = (await res.json() || [])[0];
-    if (r) { $('cName').value = r.name || ''; $('cAddress').value = r.address || ''; say('شماره‌ات پیدا شد. اطلاعات را بررسی کن و درخواست را ثبت کن.'); }
-    else say('این شماره هنوز ثبت نشده. نام و نشانی را وارد کن (نشانی اختیاری است).');
-  } catch (e) { say('بررسی شماره انجام نشد. اطلاعات را خودت وارد کن.'); }
-  setChecked(true); btn.disabled = false;
+  setChecked(true);
+  say('شماره تماس ثبت شد. برای حفظ حریم خصوصی، نام و نشانی را خودت وارد کن.');
 };
 $('submitReq').onclick = async () => {
   const c = chosen();
   if (!c.length) return;
   const name = $('cName').value.trim(), phone = toLatin($('cPhone').value.trim());
-  if (!checked) return say('اول شماره را بررسی کن.');
+  if (!checked) return say('ابتدا شماره تماس را تأیید کن.');
   if (!name) return say('نام را وارد کن.');
   if (phone.replace(/\D/g, '').length < 7) return say('شماره تماس معتبر وارد کن.');
   // بررسی لحظه‌ای موجودی: کالاهایی که در این فاصله فروخته شده‌اند حذف می‌شوند
