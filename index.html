@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>گالری طلای نبات</title>
+<title>سامانه مدیریت گالری‌ها</title>
 <style>
 :root{
   font-family:Vazirmatn,"IRANSansX","Segoe UI",Tahoma,Arial,sans-serif;
@@ -172,7 +172,7 @@ tbody tr:hover{background:#f0f6f2}
 </style>
 </head>
 <body>
-<header><h1>گالری طلای نبات</h1><p>ثبت مشتری، پول و طلا؛ با همگام‌سازی آنلاین</p></header>
+<header><h1 id="workspaceBrand">سامانه مدیریت گالری‌ها</h1><p id="workspaceSubtitle">مدیریت مستقل اطلاعات و حسابداری فروشگاه‌های طلا</p></header>
 <main>
 <div class="card" id="setup">
 <h2>ورود به دفتر حساب</h2>
@@ -200,7 +200,7 @@ tbody tr:hover{background:#f0f6f2}
 </div>
 <div id="requestGalleryView" class="hidden">
 <h2>درخواست ایجاد گالری جدید</h2>
-<p class="muted">حساب شما فعال است، اما هنوز به هیچ گالری‌ای دسترسی ندارید. نام فروشگاه را ثبت کن تا مدیر کل نبات بررسی کند.</p>
+<p class="muted">حساب شما فعال است، اما هنوز به هیچ گالری‌ای دسترسی ندارید. نام فروشگاه را ثبت کن تا مدیر سامانه بررسی کند.</p>
 <div class="grid">
 <div><label for="requestGalleryName">نام گالری یا فروشگاه *</label><input id="requestGalleryName" maxlength="100" placeholder="مثلاً گالری طلای بهار"></div>
 <div><label for="requestOwnerName">نام و نام خانوادگی مالک *</label><input id="requestOwnerName" maxlength="100" placeholder="نام مالک"></div>
@@ -210,7 +210,7 @@ tbody tr:hover{background:#f0f6f2}
 <div class="inline"><button id="submitGalleryRequest">ارسال درخواست بررسی</button><button id="refreshGalleryAccess" class="secondary">بررسی وضعیت درخواست</button></div><button id="requestGalleryLogout" class="secondary">خروج از حساب</button>
 </div>
 <div id="platformAdminView" class="hidden">
-<h2>مدیریت مرکزی نبات</h2>
+<h2>مدیریت مرکزی سامانه</h2>
 <p class="muted">درخواست‌های ایجاد گالری در این بخش بررسی می‌شوند. تأیید درخواست، گالری مستقل می‌سازد و درخواست‌دهنده را مالک آن می‌کند.</p>
 <div class="inline"><button id="adminRefresh" class="secondary">تازه‌سازی درخواست‌ها</button><button id="adminBack" class="secondary">بازگشت به گالری من</button></div>
 <div id="adminRequestStatus" class="status" role="status"></div><div id="adminRequestList" style="display:grid;gap:12px;margin-top:12px"></div>
@@ -239,7 +239,7 @@ tbody tr:hover{background:#f0f6f2}
 <div class="card toolbar">
 <button id="refresh" class="secondary">همگام‌سازی</button><div class="muted" id="activeGalleryLabel">گالری انتخاب نشده</div>
 <div class="muted" id="netStatus">در انتظار اتصال…</div>
-<button id="platformAdminBtn" class="secondary hidden">مدیریت مرکزی نبات</button><button id="logout" class="secondary">خروج</button>
+<button id="platformAdminBtn" class="secondary hidden">مدیریت مرکزی سامانه</button><button id="logout" class="secondary">خروج</button>
 </div>
 <div class="tabs">
 <button class="active" data-tab="dashboardTab">داشبورد</button>
@@ -353,12 +353,12 @@ tbody tr:hover{background:#f0f6f2}
 </div>
 </main>
 <button id="toTop" type="button" aria-label="بازگشت به بالا" title="بازگشت به بالا">↑</button>
-<footer>گالری طلای نبات <span class="ver-small">آخرین ویرایش: <span data-ver>۱۷ آبان ۱۴۰۵، ساعت ۰۶:۴۴</span></span></footer>
+<footer><span id="workspaceFooter">سامانه مدیریت گالری‌ها</span> <span class="ver-small">آخرین ویرایش: <span data-ver>۱۷ آبان ۱۴۰۵، ساعت ۰۶:۴۴</span></span></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
-let client = null, currentUser = null, customers = [], transactions = [], selectedGalleryId = null, accessibleGalleries = [], isPlatformAdmin = false;
+let client = null, currentUser = null, customers = [], transactions = [], selectedGalleryId = null, selectedGalleryName = null, accessibleGalleries = [], isPlatformAdmin = false;
 let invItems=[],invEditing=null,invPhotoData='',invPendingStatuses={};
 let appStatusTimer=null;
 const say = (id,m) => {
@@ -474,7 +474,7 @@ $('sendSignupEmail').onclick=async()=>{try{
  $('authStatus').textContent='لینک تأیید به ایمیل ارسال شد. ایمیل و پوشه هرزنامه را بررسی کن؛ پس از زدن لینک، به همین برنامه برمی‌گردی و رمزت را تعیین می‌کنی.';
  $('sendSignupEmail').disabled=true;
  }catch(e){$('authStatus').textContent='ثبت‌نام انجام نشد: '+rawMsg(e)+' | '+await explain(e);}};
-async function doLogout(){const n=queue.length;try{if(client)await client.auth.signOut()}catch(e){}try{const u=cachedUser();localStorage.removeItem('ledgerUser');if(u&&u.id)localStorage.removeItem('ledgerOfflineAuth:'+u.id)}catch(e){}currentUser=null;selectedGalleryId=null;accessibleGalleries=[];isPlatformAdmin=false;customers=[];transactions=[];entries=[];queue=[];flushing=false;['gallerySelectView','requestGalleryView','platformAdminView'].forEach(id=>$(id).classList.add('hidden'));$('platformAdminBtn').classList.add('hidden');$('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('setup').classList.remove('hidden');say('authStatus','خارج شدید.'+(n?' '+n+' تغییر همگام‌نشده روی این دستگاه می‌ماند و پس از ورود دوباره ارسال می‌شود.':''));window.scrollTo({top:0,behavior:'smooth'});}
+async function doLogout(){const n=queue.length;try{if(client)await client.auth.signOut()}catch(e){}try{const u=cachedUser();localStorage.removeItem('ledgerUser');if(u&&u.id)localStorage.removeItem('ledgerOfflineAuth:'+u.id)}catch(e){}currentUser=null;selectedGalleryId=null;selectedGalleryName=null;accessibleGalleries=[];isPlatformAdmin=false;$('workspaceBrand').textContent='سامانه مدیریت گالری‌ها';$('workspaceSubtitle').textContent='مدیریت مستقل اطلاعات و حسابداری فروشگاه‌های طلا';$('workspaceFooter').textContent='سامانه مدیریت گالری‌ها';document.title='سامانه مدیریت گالری‌ها';customers=[];transactions=[];entries=[];queue=[];flushing=false;['gallerySelectView','requestGalleryView','platformAdminView'].forEach(id=>$(id).classList.add('hidden'));$('platformAdminBtn').classList.add('hidden');$('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('setup').classList.remove('hidden');say('authStatus','خارج شدید.'+(n?' '+n+' تغییر همگام‌نشده روی این دستگاه می‌ماند و پس از ورود دوباره ارسال می‌شود.':''));window.scrollTo({top:0,behavior:'smooth'});}
 $('logout').onclick=doLogout;
 const CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const selRemap={};let entries=[],cfErr='',queue=[],tmpSeq=0,flushing=false,syncErr='';
@@ -562,13 +562,13 @@ async function showRequestGallery(){
  $('requestGalleryStatus').textContent='در حال بررسی وضعیت درخواست قبلی…';
  const {data,error}=await client.from('gallery_requests').select('id,gallery_name,status,review_note,created_at').eq('requester_user_id',currentUser.id).order('created_at',{ascending:false}).limit(1);
  if(error)throw error;const last=data&&data[0];
- if(last&&last.status==='pending'){$('requestGalleryName').value=last.gallery_name;$('requestGalleryStatus').textContent='درخواست «'+last.gallery_name+'» ثبت شده و در انتظار بررسی مدیر کل نبات است.';$('submitGalleryRequest').disabled=true;}
+ if(last&&last.status==='pending'){$('requestGalleryName').value=last.gallery_name;$('requestGalleryStatus').textContent='درخواست «'+last.gallery_name+'» ثبت شده و در انتظار بررسی مدیر سامانه است.';$('submitGalleryRequest').disabled=true;}
  else{$('submitGalleryRequest').disabled=false;$('requestGalleryStatus').textContent=last&&last.status==='rejected'?'درخواست قبلی رد شده است. علت: '+(last.review_note||'ذکر نشده')+' — در صورت اصلاح، درخواست تازه ثبت کن.':'هنوز درخواستی ثبت نکرده‌ای.';}
 }
 async function openGallery(id){
  if(!id||!accessibleGalleries.some(g=>g.id===id))throw new Error('این گالری در فهرست عضویت‌های مجاز شما نیست.');
  selectedGalleryId=id;try{localStorage.setItem('nabatSelectedGallery:'+currentUser.id,id)}catch(e){}
- const active=accessibleGalleries.find(g=>g.id===id);$('activeGalleryLabel').textContent='گالری فعال: '+(active?active.name:'');
+ const active=accessibleGalleries.find(g=>g.id===id);selectedGalleryName=active?active.name:'گالری';$('workspaceBrand').textContent=selectedGalleryName;$('workspaceSubtitle').textContent='مدیریت مشتریان، حسابداری و موجودی';$('workspaceFooter').textContent=selectedGalleryName;document.title=selectedGalleryName;$('activeGalleryLabel').textContent='گالری فعال: '+selectedGalleryName;
  $('setup').classList.add('hidden');$('app').classList.remove('hidden');
  $('requestGalleryView').classList.add('hidden');$('gallerySelectView').classList.add('hidden');$('platformAdminView').classList.add('hidden');
  loadCache();renderAll();invLoad();const dashBtn=document.querySelector('[data-tab="dashboardTab"]');if(dashBtn)dashBtn.click();
