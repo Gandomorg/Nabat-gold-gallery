@@ -207,7 +207,7 @@ tbody tr:hover{background:#f0f6f2}
 <div><label for="requestPhone">شماره تماس *</label><input id="requestPhone" inputmode="tel" maxlength="20" placeholder="09xxxxxxxxx"></div>
 </div>
 <div id="requestGalleryStatus" class="status" role="status"></div>
-<button id="submitGalleryRequest">ارسال درخواست بررسی</button><button id="requestGalleryLogout" class="secondary">خروج از حساب</button>
+<div class="inline"><button id="submitGalleryRequest">ارسال درخواست بررسی</button><button id="refreshGalleryAccess" class="secondary">بررسی وضعیت درخواست</button></div><button id="requestGalleryLogout" class="secondary">خروج از حساب</button>
 </div>
 <div id="platformAdminView" class="hidden">
 <h2>مدیریت مرکزی نبات</h2>
@@ -591,6 +591,7 @@ async function onSignedIn(user, force=false){
 }
 $('enterGallery').onclick=async()=>{try{await openGallery($('galleryChoice').value)}catch(e){say('authStatus',msg(e))}};
 $('gallerySignOut').onclick=doLogout;$('requestGalleryLogout').onclick=doLogout;
+$('refreshGalleryAccess').onclick=async()=>{try{await onSignedIn(currentUser,true)}catch(e){$('requestGalleryStatus').textContent='بررسی وضعیت ناموفق بود: '+msg(e)}};
 $('submitGalleryRequest').onclick=async()=>{
  try{if(!currentUser)throw new Error('ابتدا وارد حساب شوید.');const gallery_name=$('requestGalleryName').value.trim(),owner_name=$('requestOwnerName').value.trim(),phone=$('requestPhone').value.trim();if(gallery_name.length<2)throw new Error('نام گالری را کامل وارد کن.');if(owner_name.length<2)throw new Error('نام مالک را کامل وارد کن.');const digits=phone.replace(/\D/g,'');if(digits.length<8||digits.length>15)throw new Error('شماره تماس معتبر وارد کن.');$('submitGalleryRequest').disabled=true;const {error}=await client.from('gallery_requests').insert({requester_user_id:currentUser.id,gallery_name,owner_name,phone});if(error)throw error;$('requestGalleryStatus').textContent='درخواست «'+gallery_name+'» با موفقیت ثبت شد. پس از بررسی مدیر کل، نتیجه در همین صفحه نمایش داده می‌شود.';
  }catch(e){$('requestGalleryStatus').textContent='ثبت درخواست ناموفق بود: '+msg(e);$('submitGalleryRequest').disabled=false;}
