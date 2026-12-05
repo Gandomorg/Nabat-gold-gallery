@@ -220,7 +220,7 @@ tbody tr:hover{background:#f0f6f2}
 </div>
 <div id="app" class="hidden">
 <div class="card toolbar">
-<button id="refresh" class="secondary">همگام‌سازی</button>
+<button id="refresh" class="secondary">همگام‌سازی</button><div class="muted" id="activeGalleryLabel">گالری انتخاب نشده</div>
 <div class="muted" id="netStatus">در انتظار اتصال…</div>
 <button id="logout" class="secondary">خروج</button>
 </div>
@@ -457,7 +457,7 @@ $('sendSignupEmail').onclick=async()=>{try{
  $('authStatus').textContent='لینک تأیید به ایمیل ارسال شد. ایمیل و پوشه هرزنامه را بررسی کن؛ پس از زدن لینک، به همین برنامه برمی‌گردی و رمزت را تعیین می‌کنی.';
  $('sendSignupEmail').disabled=true;
  }catch(e){$('authStatus').textContent='ثبت‌نام انجام نشد: '+rawMsg(e)+' | '+await explain(e);}};
-$('logout').onclick=async()=>{const n=queue.length;try{if(client)await client.auth.signOut()}catch(e){}try{const u=cachedUser();localStorage.removeItem('ledgerUser');if(u&&u.id)localStorage.removeItem('ledgerOfflineAuth:'+u.id)}catch(e){}currentUser=null;customers=[];transactions=[];entries=[];queue=[];flushing=false;$('app').classList.add('hidden');$('setup').classList.remove('hidden');say('authStatus','خارج شدید.'+(n?' '+n+' تغییر همگام‌نشده روی این دستگاه می‌ماند و پس از ورود دوباره ارسال می‌شود.':''));window.scrollTo({top:0,behavior:'smooth'});};
+$('logout').onclick=async()=>{const n=queue.length;try{if(client)await client.auth.signOut()}catch(e){}try{const u=cachedUser();localStorage.removeItem('ledgerUser');if(u&&u.id)localStorage.removeItem('ledgerOfflineAuth:'+u.id)}catch(e){}currentUser=null;selectedGalleryId=null;accessibleGalleries=[];customers=[];transactions=[];entries=[];queue=[];flushing=false;$('gallerySelectView').classList.add('hidden');$('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('setup').classList.remove('hidden');say('authStatus','خارج شدید.'+(n?' '+n+' تغییر همگام‌نشده روی این دستگاه می‌ماند و پس از ورود دوباره ارسال می‌شود.':''));window.scrollTo({top:0,behavior:'smooth'});};
 const CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const selRemap={};let entries=[],cfErr='',queue=[],tmpSeq=0,flushing=false,syncErr='';
 const cacheKey=()=>'ledgerCache:'+(currentUser&&currentUser.id)+':'+(selectedGalleryId||'none');
@@ -466,7 +466,7 @@ const isNet=e=>!navigator.onLine||/failed to fetch|networkerror|load failed|netw
 const pend=c=>queue.some(o=>(o.k==='cInsert'&&o.tmp===c.id)||o.id===c.id)?' <span class="badge">⏳</span>':'';
 const pendT=t=>queue.some(o=>(o.k==='tInsert'&&o.tmp===t.id)||(o.k==='tUpdate'&&o.tid===t.id))?' <span class="badge">⏳</span>':'';
 function persist(){try{localStorage.setItem(cacheKey(),JSON.stringify({customers,transactions,entries,queue}))}catch(e){say('appStatus','هشدار: حافظه دستگاه پر است و ذخیره محلی انجام نشد.')}}
-function loadCache(){try{const d=JSON.parse(localStorage.getItem(cacheKey())||'{}');customers=d.customers||[];transactions=d.transactions||[];entries=d.entries||[];queue=d.queue||[]}catch(e){customers=[];transactions=[];entries=[];queue=[]}}
+function loadCache(){try{const oldKey='ledgerCache:'+(currentUser&&currentUser.id);const d=JSON.parse(localStorage.getItem(cacheKey())||localStorage.getItem(oldKey)||'{}');customers=d.customers||[];transactions=d.transactions||[];entries=d.entries||[];queue=d.queue||[]}catch(e){customers=[];transactions=[];entries=[];queue=[]}}
 function updateNet(){const n=queue.length,off=!client||!navigator.onLine;let t=off?'آفلاین — تغییرات روی همین دستگاه ذخیره می‌شود و پس از اتصال همگام می‌شود.':n?'متصل؛ '+n+' تغییر هنوز همگام نشده است.':'متصل و همگام؛ '+customers.length+' مشتری و '+transactions.length+' تراکنش.';if(off&&n)t+=' ('+n+' مورد در انتظار)';if(syncErr)t+=' خطای همگام‌سازی: '+syncErr;say('netStatus',t);}
 function renderAll(){const fx=v=>selRemap[v]||v;const a=fx($('tCustomer').value),h=fx($('historyCustomer').value),r=fx($('rCustomer').value);renderCustomers();renderCustomerOptions();$('rCustomer').value=r;$('tCustomer').value=a;$('historyCustomer').value=h;renderReport();renderHistory();renderDash();renderCash();updateNet();}
 function remap(a,b){
@@ -556,6 +556,7 @@ $('enterGallery').onclick=async()=>{
  if(!id||!accessibleGalleries.some(g=>g.id===id)){say('authStatus','گالری معتبر انتخاب نشده است.');return;}
  selectedGalleryId=id;
  try{localStorage.setItem('nabatSelectedGallery:'+currentUser.id,id)}catch(e){}
+ const active=accessibleGalleries.find(g=>g.id===id);$('activeGalleryLabel').textContent='گالری فعال: '+(active?active.name:'');
  $('setup').classList.add('hidden');$('app').classList.remove('hidden');
  loadCache();renderAll();invLoad();
  const dashBtn=document.querySelector('[data-tab="dashboardTab"]');if(dashBtn)dashBtn.click();
