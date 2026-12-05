@@ -193,12 +193,28 @@ tbody tr:hover{background:#f0f6f2}
 <div class="inline"><button id="signup" class="secondary">ساخت حساب جدید</button><button id="forgot" class="secondary">فراموشی رمز عبور</button></div>
 </div>
 <div id="gallerySelectView" class="hidden">
-<h2>انتخاب گالری</h2>
-<p class="muted">گالری‌ای را که می‌خواهی وارد آن شوی انتخاب کن.</p>
-<label for="galleryChoice">گالری‌های مجاز شما</label>
-<select id="galleryChoice"></select>
-<button id="enterGallery">ورود به گالری انتخاب‌شده</button>
-<button id="gallerySignOut" class="secondary">خروج از حساب</button>
+<h2>انتخاب فضای کاری</h2>
+<p class="muted">فقط گالری‌هایی نمایش داده می‌شوند که عضویت تأییدشده در آن‌ها داری.</p>
+<label for="galleryChoice">گالری‌های مجاز شما</label><select id="galleryChoice"></select>
+<button id="enterGallery">ورود به گالری انتخاب‌شده</button><button id="gallerySignOut" class="secondary">خروج از حساب</button>
+</div>
+<div id="requestGalleryView" class="hidden">
+<h2>درخواست ایجاد گالری جدید</h2>
+<p class="muted">حساب شما فعال است، اما هنوز به هیچ گالری‌ای دسترسی ندارید. نام فروشگاه را ثبت کن تا مدیر کل نبات بررسی کند.</p>
+<div class="grid">
+<div><label for="requestGalleryName">نام گالری یا فروشگاه *</label><input id="requestGalleryName" maxlength="100" placeholder="مثلاً گالری طلای بهار"></div>
+<div><label for="requestOwnerName">نام و نام خانوادگی مالک *</label><input id="requestOwnerName" maxlength="100" placeholder="نام مالک"></div>
+<div><label for="requestPhone">شماره تماس *</label><input id="requestPhone" inputmode="tel" maxlength="20" placeholder="09xxxxxxxxx"></div>
+</div>
+<div id="requestGalleryStatus" class="status" role="status"></div>
+<button id="submitGalleryRequest">ارسال درخواست بررسی</button><button id="requestGalleryLogout" class="secondary">خروج از حساب</button>
+</div>
+<div id="platformAdminView" class="hidden">
+<h2>مدیریت مرکزی نبات</h2>
+<p class="muted">درخواست‌های ایجاد گالری در این بخش بررسی می‌شوند. تأیید درخواست، گالری مستقل می‌سازد و درخواست‌دهنده را مالک آن می‌کند.</p>
+<div class="inline"><button id="adminRefresh" class="secondary">تازه‌سازی درخواست‌ها</button><button id="adminBack" class="secondary">بازگشت به گالری من</button></div>
+<div id="adminRequestStatus" class="status" role="status"></div><div id="adminRequestList" style="display:grid;gap:12px;margin-top:12px"></div>
+<button id="adminLogout" class="secondary">خروج از حساب</button>
 </div>
 <div id="signupView" class="hidden">
 <h2>ساخت حساب جدید</h2>
@@ -222,7 +238,7 @@ tbody tr:hover{background:#f0f6f2}
 <div class="card toolbar">
 <button id="refresh" class="secondary">همگام‌سازی</button><div class="muted" id="activeGalleryLabel">گالری انتخاب نشده</div>
 <div class="muted" id="netStatus">در انتظار اتصال…</div>
-<button id="logout" class="secondary">خروج</button>
+<button id="platformAdminBtn" class="secondary hidden">مدیریت مرکزی نبات</button><button id="logout" class="secondary">خروج</button>
 </div>
 <div class="tabs">
 <button class="active" data-tab="dashboardTab">داشبورد</button>
@@ -341,7 +357,7 @@ tbody tr:hover{background:#f0f6f2}
 <script>
 (() => {
 const $ = id => document.getElementById(id);
-let client = null, currentUser = null, customers = [], transactions = [], selectedGalleryId = null, accessibleGalleries = [];
+let client = null, currentUser = null, customers = [], transactions = [], selectedGalleryId = null, accessibleGalleries = [], isPlatformAdmin = false;
 let invItems=[],invEditing=null,invPhotoData='',invPendingStatuses={};
 let appStatusTimer=null;
 const say = (id,m) => {
@@ -457,7 +473,8 @@ $('sendSignupEmail').onclick=async()=>{try{
  $('authStatus').textContent='لینک تأیید به ایمیل ارسال شد. ایمیل و پوشه هرزنامه را بررسی کن؛ پس از زدن لینک، به همین برنامه برمی‌گردی و رمزت را تعیین می‌کنی.';
  $('sendSignupEmail').disabled=true;
  }catch(e){$('authStatus').textContent='ثبت‌نام انجام نشد: '+rawMsg(e)+' | '+await explain(e);}};
-$('logout').onclick=async()=>{const n=queue.length;try{if(client)await client.auth.signOut()}catch(e){}try{const u=cachedUser();localStorage.removeItem('ledgerUser');if(u&&u.id)localStorage.removeItem('ledgerOfflineAuth:'+u.id)}catch(e){}currentUser=null;selectedGalleryId=null;accessibleGalleries=[];customers=[];transactions=[];entries=[];queue=[];flushing=false;$('gallerySelectView').classList.add('hidden');$('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('setup').classList.remove('hidden');say('authStatus','خارج شدید.'+(n?' '+n+' تغییر همگام‌نشده روی این دستگاه می‌ماند و پس از ورود دوباره ارسال می‌شود.':''));window.scrollTo({top:0,behavior:'smooth'});};
+async function doLogout(){const n=queue.length;try{if(client)await client.auth.signOut()}catch(e){}try{const u=cachedUser();localStorage.removeItem('ledgerUser');if(u&&u.id)localStorage.removeItem('ledgerOfflineAuth:'+u.id)}catch(e){}currentUser=null;selectedGalleryId=null;accessibleGalleries=[];isPlatformAdmin=false;customers=[];transactions=[];entries=[];queue=[];flushing=false;['gallerySelectView','requestGalleryView','platformAdminView'].forEach(id=>$(id).classList.add('hidden'));$('platformAdminBtn').classList.add('hidden');$('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('setup').classList.remove('hidden');say('authStatus','خارج شدید.'+(n?' '+n+' تغییر همگام‌نشده روی این دستگاه می‌ماند و پس از ورود دوباره ارسال می‌شود.':''));window.scrollTo({top:0,behavior:'smooth'});}
+$('logout').onclick=doLogout;
 const CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const selRemap={};let entries=[],cfErr='',queue=[],tmpSeq=0,flushing=false,syncErr='';
 const cacheKey=()=>'ledgerCache:'+(currentUser&&currentUser.id)+':'+(selectedGalleryId||'none');
@@ -466,7 +483,7 @@ const isNet=e=>!navigator.onLine||/failed to fetch|networkerror|load failed|netw
 const pend=c=>queue.some(o=>(o.k==='cInsert'&&o.tmp===c.id)||o.id===c.id)?' <span class="badge">⏳</span>':'';
 const pendT=t=>queue.some(o=>(o.k==='tInsert'&&o.tmp===t.id)||(o.k==='tUpdate'&&o.tid===t.id))?' <span class="badge">⏳</span>':'';
 function persist(){try{localStorage.setItem(cacheKey(),JSON.stringify({customers,transactions,entries,queue}))}catch(e){say('appStatus','هشدار: حافظه دستگاه پر است و ذخیره محلی انجام نشد.')}}
-function loadCache(){try{const oldKey='ledgerCache:'+(currentUser&&currentUser.id);const d=JSON.parse(localStorage.getItem(cacheKey())||localStorage.getItem(oldKey)||'{}');customers=d.customers||[];transactions=d.transactions||[];entries=d.entries||[];queue=d.queue||[]}catch(e){customers=[];transactions=[];entries=[];queue=[]}}
+function loadCache(){try{const key=cacheKey();let raw=localStorage.getItem(key);if(!raw&&accessibleGalleries.length===1){const oldKey='ledgerCache:'+(currentUser&&currentUser.id);raw=localStorage.getItem(oldKey);if(raw)localStorage.setItem(key,raw);}const d=JSON.parse(raw||'{}');customers=d.customers||[];transactions=d.transactions||[];entries=d.entries||[];queue=d.queue||[]}catch(e){customers=[];transactions=[];entries=[];queue=[]}}
 function updateNet(){const n=queue.length,off=!client||!navigator.onLine;let t=off?'آفلاین — تغییرات روی همین دستگاه ذخیره می‌شود و پس از اتصال همگام می‌شود.':n?'متصل؛ '+n+' تغییر هنوز همگام نشده است.':'متصل و همگام؛ '+customers.length+' مشتری و '+transactions.length+' تراکنش.';if(off&&n)t+=' ('+n+' مورد در انتظار)';if(syncErr)t+=' خطای همگام‌سازی: '+syncErr;say('netStatus',t);}
 function renderAll(){const fx=v=>selRemap[v]||v;const a=fx($('tCustomer').value),h=fx($('historyCustomer').value),r=fx($('rCustomer').value);renderCustomers();renderCustomerOptions();$('rCustomer').value=r;$('tCustomer').value=a;$('historyCustomer').value=h;renderReport();renderHistory();renderDash();renderCash();updateNet();}
 function remap(a,b){
@@ -537,34 +554,58 @@ async function syncNow(){
  if(currentUser&&navigator.onLine)invFlushPendingStatuses().catch(()=>{});
 }
 const loadAll=syncNow;
-async function onSignedIn(user, force=false){
- if(currentUser && !force && currentUser.id===user.id && selectedGalleryId){ await syncNow(); return; }
- currentUser=user;
- try{localStorage.setItem('ledgerUser',JSON.stringify({id:user.id,email:user.email}))}catch(e){}
- const {data,error}=await client.from('galleries').select('id,name,slug').order('name');
- if(error)throw error;
- accessibleGalleries=data||[];
- if(!accessibleGalleries.length)throw new Error('برای این حساب هیچ گالری‌ای تعریف نشده است. با مدیر سیستم تماس بگیرید.');
- $('loginView').classList.add('hidden');$('signupView').classList.add('hidden');$('signupPasswordView').classList.add('hidden');$('gallerySelectView').classList.remove('hidden');
- $('galleryChoice').innerHTML=accessibleGalleries.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');
- const savedGallery=localStorage.getItem('nabatSelectedGallery:'+user.id);
- if(savedGallery&&accessibleGalleries.some(g=>g.id===savedGallery))$('galleryChoice').value=savedGallery;
- $('setup').classList.remove('hidden');$('app').classList.add('hidden');say('authStatus','ورود موفق بود؛ گالری را انتخاب کن.');
+async function showRequestGallery(){
+ $('setup').classList.remove('hidden');$('app').classList.add('hidden');
+ ['loginView','signupView','signupPasswordView','gallerySelectView','platformAdminView'].forEach(id=>$(id).classList.add('hidden'));
+ $('requestGalleryView').classList.remove('hidden');
+ $('requestGalleryStatus').textContent='در حال بررسی وضعیت درخواست قبلی…';
+ const {data,error}=await client.from('gallery_requests').select('id,gallery_name,status,review_note,created_at').eq('requester_user_id',currentUser.id).order('created_at',{ascending:false}).limit(1);
+ if(error)throw error;const last=data&&data[0];
+ if(last&&last.status==='pending'){$('requestGalleryName').value=last.gallery_name;$('requestGalleryStatus').textContent='درخواست «'+last.gallery_name+'» ثبت شده و در انتظار بررسی مدیر کل نبات است.';$('submitGalleryRequest').disabled=true;}
+ else{$('submitGalleryRequest').disabled=false;$('requestGalleryStatus').textContent=last&&last.status==='rejected'?'درخواست قبلی رد شده است. علت: '+(last.review_note||'ذکر نشده')+' — در صورت اصلاح، درخواست تازه ثبت کن.':'هنوز درخواستی ثبت نکرده‌ای.';}
 }
-$('enterGallery').onclick=async()=>{
- const id=$('galleryChoice').value;
- if(!id||!accessibleGalleries.some(g=>g.id===id)){say('authStatus','گالری معتبر انتخاب نشده است.');return;}
- selectedGalleryId=id;
- try{localStorage.setItem('nabatSelectedGallery:'+currentUser.id,id)}catch(e){}
+async function openGallery(id){
+ if(!id||!accessibleGalleries.some(g=>g.id===id))throw new Error('این گالری در فهرست عضویت‌های مجاز شما نیست.');
+ selectedGalleryId=id;try{localStorage.setItem('nabatSelectedGallery:'+currentUser.id,id)}catch(e){}
  const active=accessibleGalleries.find(g=>g.id===id);$('activeGalleryLabel').textContent='گالری فعال: '+(active?active.name:'');
  $('setup').classList.add('hidden');$('app').classList.remove('hidden');
- loadCache();renderAll();invLoad();
- const dashBtn=document.querySelector('[data-tab="dashboardTab"]');if(dashBtn)dashBtn.click();
- window.scrollTo({top:0,behavior:'smooth'});
- await syncNow();await invLoad();reqLoad();
+ $('requestGalleryView').classList.add('hidden');$('gallerySelectView').classList.add('hidden');$('platformAdminView').classList.add('hidden');
+ loadCache();renderAll();invLoad();const dashBtn=document.querySelector('[data-tab="dashboardTab"]');if(dashBtn)dashBtn.click();
+ window.scrollTo({top:0,behavior:'smooth'});await syncNow();await invLoad();reqLoad();
+}
+async function onSignedIn(user, force=false){
+ if(currentUser&&!force&&currentUser.id===user.id&&selectedGalleryId){await syncNow();return;}
+ currentUser=user;try{localStorage.setItem('ledgerUser',JSON.stringify({id:user.id,email:user.email}))}catch(e){}
+ const [ar,mr]=await Promise.all([
+  client.from('platform_admins').select('user_id').eq('user_id',user.id).maybeSingle(),
+  client.from('gallery_members').select('role,gallery_id,galleries!gallery_members_gallery_id_fkey(id,name,slug,is_active)').eq('user_id',user.id)
+ ]);
+ if(ar.error)throw ar.error;if(mr.error)throw mr.error;isPlatformAdmin=!!ar.data;
+ accessibleGalleries=(mr.data||[]).filter(m=>m.galleries&&m.galleries.is_active).map(m=>({id:m.galleries.id,name:m.galleries.name,slug:m.galleries.slug,role:m.role}));
+ $('platformAdminBtn').classList.toggle('hidden',!isPlatformAdmin);$('setup').classList.remove('hidden');$('app').classList.add('hidden');
+ ['loginView','signupView','signupPasswordView','gallerySelectView','requestGalleryView','platformAdminView'].forEach(id=>$(id).classList.add('hidden'));
+ if(accessibleGalleries.length===1){await openGallery(accessibleGalleries[0].id);return;}
+ if(accessibleGalleries.length>1){$('gallerySelectView').classList.remove('hidden');$('galleryChoice').innerHTML=accessibleGalleries.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');const saved=localStorage.getItem('nabatSelectedGallery:'+user.id);if(saved&&accessibleGalleries.some(g=>g.id===saved))$('galleryChoice').value=saved;say('authStatus','فقط گالری‌هایی که عضویت معتبر داری نمایش داده شده‌اند.');return;}
+ if(isPlatformAdmin){$('platformAdminView').classList.remove('hidden');await adminLoadRequests();return;}
+ await showRequestGallery();
+}
+$('enterGallery').onclick=async()=>{try{await openGallery($('galleryChoice').value)}catch(e){say('authStatus',msg(e))}};
+$('gallerySignOut').onclick=doLogout;$('requestGalleryLogout').onclick=doLogout;
+$('submitGalleryRequest').onclick=async()=>{
+ try{if(!currentUser)throw new Error('ابتدا وارد حساب شوید.');const gallery_name=$('requestGalleryName').value.trim(),owner_name=$('requestOwnerName').value.trim(),phone=$('requestPhone').value.trim();if(gallery_name.length<2)throw new Error('نام گالری را کامل وارد کن.');if(owner_name.length<2)throw new Error('نام مالک را کامل وارد کن.');const digits=phone.replace(/\D/g,'');if(digits.length<8||digits.length>15)throw new Error('شماره تماس معتبر وارد کن.');$('submitGalleryRequest').disabled=true;const {error}=await client.from('gallery_requests').insert({requester_user_id:currentUser.id,gallery_name,owner_name,phone});if(error)throw error;$('requestGalleryStatus').textContent='درخواست «'+gallery_name+'» با موفقیت ثبت شد. پس از بررسی مدیر کل، نتیجه در همین صفحه نمایش داده می‌شود.';
+ }catch(e){$('requestGalleryStatus').textContent='ثبت درخواست ناموفق بود: '+msg(e);$('submitGalleryRequest').disabled=false;}
 };
-$('gallerySignOut').onclick=async()=>{try{await client.auth.signOut()}catch(e){} currentUser=null;selectedGalleryId=null;accessibleGalleries=[];$('gallerySelectView').classList.add('hidden');$('loginView').classList.remove('hidden');say('authStatus','از حساب خارج شدید.');};
-$('refresh').onclick=syncNow;
+async function adminLoadRequests(){
+ if(!isPlatformAdmin)throw new Error('دسترسی مدیر کل لازم است.');$('adminRequestStatus').textContent='در حال دریافت درخواست‌ها…';
+ const {data,error}=await client.from('gallery_requests').select('*').order('created_at',{ascending:false});if(error)throw error;const rows=data||[];
+ $('adminRequestStatus').textContent=rows.length?rows.length+' درخواست ثبت شده است.':'هنوز درخواستی ثبت نشده است.';
+ $('adminRequestList').innerHTML=rows.map(r=>'<article class="card" style="margin:0;padding:14px"><b>'+esc(r.gallery_name)+'</b><div class="muted">مالک: '+esc(r.owner_name)+' · تماس: '+esc(r.phone)+'</div><div class="muted">شناسه حساب درخواست‌دهنده: '+esc(r.requester_user_id)+' · '+new Date(r.created_at).toLocaleString('fa-IR')+'</div><div class="muted">وضعیت: '+(r.status==='pending'?'در انتظار بررسی':r.status==='approved'?'تأییدشده':'ردشده')+'</div>'+(r.review_note?'<div class="muted">یادداشت: '+esc(r.review_note)+'</div>':'')+(r.status==='pending'?'<label style="margin-top:8px">یادداشت مدیر (اختیاری)</label><input data-review-note="'+r.id+'" placeholder="علت رد یا توضیح تأیید"><div class="inline"><button data-review="'+r.id+'" data-decision="approved">تأیید و ایجاد گالری</button><button class="danger" data-review="'+r.id+'" data-decision="rejected">رد درخواست</button></div>':'')+'</article>').join('')||'<div class="muted">درخواستی برای نمایش وجود ندارد.</div>';
+}
+$('adminRefresh').onclick=()=>adminLoadRequests().catch(e=>$('adminRequestStatus').textContent=msg(e));
+$('adminRequestList').onclick=async e=>{const b=e.target.closest('button[data-review]');if(!b)return;const id=b.dataset.review,decision=b.dataset.decision;if(!confirm(decision==='approved'?'درخواست تأیید و گالری جدید ساخته شود؟ مالک درخواست‌دهنده خواهد بود.':'این درخواست رد شود؟'))return;b.disabled=true;try{const note=document.querySelector('[data-review-note="'+id+'"]')?.value||null;const {error}=await client.rpc('review_gallery_request',{p_request_id:id,p_decision:decision,p_review_note:note});if(error)throw error;await adminLoadRequests();}catch(err){$('adminRequestStatus').textContent='بررسی درخواست انجام نشد: '+msg(err);b.disabled=false;}};
+$('platformAdminBtn').onclick=async()=>{if(!isPlatformAdmin)return;$('app').classList.add('hidden');$('setup').classList.remove('hidden');['loginView','signupView','signupPasswordView','gallerySelectView','requestGalleryView'].forEach(id=>$(id).classList.add('hidden'));$('platformAdminView').classList.remove('hidden');try{await adminLoadRequests()}catch(e){$('adminRequestStatus').textContent=msg(e)}};
+$('adminBack').onclick=()=>{if(selectedGalleryId){$('platformAdminView').classList.add('hidden');$('setup').classList.add('hidden');$('app').classList.remove('hidden')}else{$('platformAdminView').classList.add('hidden');$('loginView').classList.remove('hidden')}};
+$('adminLogout').onclick=doLogout;$('refresh').onclick=syncNow;
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));});
 let editingId=null,pendingDel=null;
 const afterChange=()=>{persist();renderAll();syncNow();};
