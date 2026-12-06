@@ -1493,5 +1493,31 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+
+<style id="mw-splash-style">
+#mwSplash{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#7138b7 0%,#55249a 58%,#42177e 100%);opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
+#mwSplash.mw-hide{opacity:0;visibility:hidden;pointer-events:none}
+#mwSplash .mw-frame{width:min(92vw,680px);aspect-ratio:712/512;border:4px solid #e8ad22;border-radius:34px;box-shadow:inset 0 0 0 2px #f4d67b,inset 0 0 0 7px #7138b7,inset 0 0 0 9px rgba(255,255,255,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vh,18px);color:white;transform:scale(.94);animation:mwEnter .8s cubic-bezier(.2,.8,.2,1) forwards}
+#mwSplash .mw-emblem{width:clamp(100px,23vw,170px);height:clamp(100px,23vw,170px);border:4px solid white;border-radius:28%;background:#3474ed;display:grid;place-items:center;box-shadow:0 0 0 1px rgba(255,255,255,.35);position:relative}
+#mwSplash .mw-emblem b{font:700 clamp(54px,12vw,92px)/1 Arial,sans-serif;letter-spacing:-10px;color:#fff;transform:translateX(-4px)}
+#mwSplash .mw-emblem i{position:absolute;width:18px;height:18px;background:#16c6c8;border-radius:4px;bottom:18%;left:44%}
+#mwSplash .mw-wreath{width:clamp(180px,42vw,320px);height:42px;display:flex;align-items:center;justify-content:space-between;color:#efb52a;font-size:30px;line-height:1}
+#mwSplash .mw-title{font:400 clamp(30px,7vw,58px)/1.1 Arial,sans-serif;letter-spacing:1px;text-align:center}
+#mwSplash .mw-sub{font:400 clamp(11px,2.4vw,19px)/1.2 Arial,sans-serif;letter-spacing:clamp(5px,1.3vw,10px);color:#e6d8fa;text-align:center}
+@keyframes mwEnter{to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#mwSplash .mw-frame{animation:none;transform:none}#mwSplash{transition:none}}
+</style>
+<div id="mwSplash" role="status" aria-label="Modern World Software Group">
+ <div class="mw-frame">
+  <div class="mw-wreath" aria-hidden="true"><span>❧</span><span>❧</span></div>
+  <div class="mw-emblem" aria-hidden="true"><b>MW</b><i></i></div>
+  <div class="mw-title">Modern World</div>
+  <div class="mw-sub">SOFTWARE GROUP</div>
+ </div>
+</div>
+<script id="mw-splash-script">
+(function(){var s=document.getElementById('mwSplash');if(!s)return;var done=false;function hide(){if(done)return;done=true;s.classList.add('mw-hide');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},650)}setTimeout(hide,3200);s.addEventListener('click',hide);})();
+</script>
+
 </body>
 </html>
