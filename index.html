@@ -1507,6 +1507,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 @keyframes mwEnter{to{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#mwSplash .mw-frame{animation:none;transform:none}#mwSplash{transition:none}}
 </style>
+<style id="mw-splash-polish">
+#mwSplash{background:#54239a!important;overflow:hidden}
+#mwSplash .mw-frame{width:min(92vw,712px)!important;aspect-ratio:712/512!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:radial-gradient(ellipse at center,#7139b4 0%,#54239a 68%,#481b87 100%)!important;gap:0!important;transform:none!important;animation:mwCanvasIn .55s ease-out both!important;position:relative}
+#mwSplash .mw-frame:before{content:"";position:absolute;inset:2.5%;border:3px solid #e8ad22;border-radius:28px;box-shadow:inset 0 0 0 2px #f4d67b;pointer-events:none}
+#mwSplash .mw-emblem{width:clamp(96px,19vw,145px)!important;height:clamp(96px,19vw,145px)!important;border-radius:22%!important;opacity:0;transform:scale(.35);animation:mwEmblemIn .65s cubic-bezier(.2,.8,.2,1) .45s forwards!important}
+#mwSplash .mw-wreath{position:absolute;top:24%;width:clamp(185px,42vw,310px)!important;opacity:0;transform:translateY(20px) scale(.7);animation:mwWreathIn .65s ease-out 1.05s forwards!important}
+#mwSplash .mw-title{margin-top:24px!important;opacity:0;transform:translateY(16px);animation:mwTextIn .55s ease-out 1.55s forwards!important}
+#mwSplash .mw-sub{margin-top:10px!important;opacity:0;transform:translateY(12px);animation:mwTextIn .55s ease-out 2s forwards!important}
+#mwSplash .mw-emblem b{letter-spacing:-8px!important;transform:translateX(-4px)!important}
+@keyframes mwCanvasIn{from{opacity:0}to{opacity:1}}
+@keyframes mwEmblemIn{to{opacity:1;transform:scale(1)}}
+@keyframes mwWreathIn{to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes mwTextIn{to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#mwSplash *{animation:none!important;opacity:1!important;transform:none!important}}
+</style>
 <div id="mwSplash" role="status" aria-label="Modern World Software Group">
  <div class="mw-frame">
   <div class="mw-wreath" aria-hidden="true"><span>❧</span><span>❧</span></div>
