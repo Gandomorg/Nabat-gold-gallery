@@ -172,7 +172,7 @@ tbody tr:hover{background:#f0f6f2}
 </style>
 </head>
 <body>
-<header><h1 id="workspaceBrand">زراره</h1><p id="workspaceSubtitle">مدیریت مستقل اطلاعات و حسابداری فروشگاه‌های طلا</p></header>
+<header><h1 id="workspaceBrand">گندم</h1><p id="workspaceSubtitle">مدیریت مستقل اطلاعات و حسابداری فروشگاه‌های طلا</p></header>
 <main>
 <div class="card" id="setup">
 <h2>ورود به دفتر حساب</h2>
@@ -353,7 +353,7 @@ tbody tr:hover{background:#f0f6f2}
 </div>
 </main>
 <button id="toTop" type="button" aria-label="بازگشت به بالا" title="بازگشت به بالا">↑</button>
-<footer><span id="workspaceFooter">زراره</span> <span class="ver-small">آخرین ویرایش: <span data-ver>۱۷ آبان ۱۴۰۵، ساعت ۰۶:۴۴</span></span></footer>
+<footer><span id="workspaceFooter">گندم</span> <span class="ver-small">آخرین ویرایش: <span data-ver>۱۷ آبان ۱۴۰۵، ساعت ۰۶:۴۴</span></span></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
@@ -474,7 +474,7 @@ $('sendSignupEmail').onclick=async()=>{try{
  $('authStatus').textContent='لینک تأیید به ایمیل ارسال شد. ایمیل و پوشه هرزنامه را بررسی کن؛ پس از زدن لینک، به همین برنامه برمی‌گردی و رمزت را تعیین می‌کنی.';
  $('sendSignupEmail').disabled=true;
  }catch(e){$('authStatus').textContent='ثبت‌نام انجام نشد: '+rawMsg(e)+' | '+await explain(e);}};
-async function doLogout(){const n=queue.length;try{if(client)await client.auth.signOut()}catch(e){}try{const u=cachedUser();localStorage.removeItem('ledgerUser');if(u&&u.id)localStorage.removeItem('ledgerOfflineAuth:'+u.id)}catch(e){}currentUser=null;selectedGalleryId=null;selectedGalleryName=null;accessibleGalleries=[];isPlatformAdmin=false;$('workspaceBrand').textContent='زراره';$('workspaceSubtitle').textContent='مدیریت مستقل اطلاعات و حسابداری فروشگاه‌های طلا';$('workspaceFooter').textContent='زراره';document.title='زراره';customers=[];transactions=[];entries=[];queue=[];flushing=false;['gallerySelectView','requestGalleryView','platformAdminView'].forEach(id=>$(id).classList.add('hidden'));$('platformAdminBtn').classList.add('hidden');$('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('setup').classList.remove('hidden');say('authStatus','خارج شدید.'+(n?' '+n+' تغییر همگام‌نشده روی این دستگاه می‌ماند و پس از ورود دوباره ارسال می‌شود.':''));window.scrollTo({top:0,behavior:'smooth'});}
+async function doLogout(){const n=queue.length;try{if(client)await client.auth.signOut()}catch(e){}try{const u=cachedUser();localStorage.removeItem('ledgerUser');if(u&&u.id)localStorage.removeItem('ledgerOfflineAuth:'+u.id)}catch(e){}currentUser=null;selectedGalleryId=null;selectedGalleryName=null;accessibleGalleries=[];isPlatformAdmin=false;$('workspaceBrand').textContent='گندم';$('workspaceSubtitle').textContent='مدیریت مستقل اطلاعات و حسابداری فروشگاه‌های طلا';$('workspaceFooter').textContent='گندم';document.title='گندم';customers=[];transactions=[];entries=[];queue=[];flushing=false;['gallerySelectView','requestGalleryView','platformAdminView'].forEach(id=>$(id).classList.add('hidden'));$('platformAdminBtn').classList.add('hidden');$('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('setup').classList.remove('hidden');say('authStatus','خارج شدید.'+(n?' '+n+' تغییر همگام‌نشده روی این دستگاه می‌ماند و پس از ورود دوباره ارسال می‌شود.':''));window.scrollTo({top:0,behavior:'smooth'});}
 $('logout').onclick=doLogout;
 const CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const selRemap={};let entries=[],cfErr='',queue=[],tmpSeq=0,flushing=false,syncErr='';
@@ -568,7 +568,7 @@ async function showRequestGallery(){
 async function openGallery(id){
  if(!id||!accessibleGalleries.some(g=>g.id===id))throw new Error('این گالری در فهرست عضویت‌های مجاز شما نیست.');
  selectedGalleryId=id;try{localStorage.setItem('nabatSelectedGallery:'+currentUser.id,id)}catch(e){}
- const active=accessibleGalleries.find(g=>g.id===id);selectedGalleryName=active?active.name:'گالری';$('workspaceBrand').textContent='زراره - '+selectedGalleryName;$('workspaceSubtitle').textContent='مدیریت مشتریان، حسابداری و موجودی';$('workspaceFooter').textContent='زراره - '+selectedGalleryName;document.title='زراره - '+selectedGalleryName;$('activeGalleryLabel').textContent='گالری فعال: '+selectedGalleryName;
+ const active=accessibleGalleries.find(g=>g.id===id);selectedGalleryName=active?active.name:'گالری';$('workspaceBrand').textContent='گندم - '+selectedGalleryName;$('workspaceSubtitle').textContent='مدیریت مشتریان، حسابداری و موجودی';$('workspaceFooter').textContent='گندم - '+selectedGalleryName;document.title='گندم - '+selectedGalleryName;$('activeGalleryLabel').textContent='گالری فعال: '+selectedGalleryName;
  $('setup').classList.add('hidden');$('app').classList.remove('hidden');
  $('requestGalleryView').classList.add('hidden');$('gallerySelectView').classList.add('hidden');$('platformAdminView').classList.add('hidden');
  loadCache();renderAll();invLoad();const dashBtn=document.querySelector('[data-tab="dashboardTab"]');if(dashBtn)dashBtn.click();
