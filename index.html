@@ -1214,16 +1214,37 @@ window.addEventListener('online',async()=>{
 (async()=>{
  let ok=true;
  try{setupClient();}catch(e){ok=false;say('authStatus',msg(e));}
+ if(signupVerifyMode){showSignupPassword();}
+ else if(recoveryMode){showRecovery();}
+ else{
+   const savedUser=cachedUser();
+   // روی همین نصب، پس از یک ورود موفق قبلی، در حالت قطع اینترنت
+   // نشست محلی و گالری‌های مجاز بازیابی می‌شوند؛ رمز دوباره پرسیده نمی‌شود.
+   if(!navigator.onLine&&savedUser&&savedUser.id&&savedUser.email){
+     try{
+       await onSignedIn(savedUser,true);
+       say('netStatus','آفلاین — حساب قبلی و اطلاعات ذخیره‌شده همین دستگاه بازیابی شد.');
+     }catch(e){
+       $('loginView').classList.remove('hidden');
+       say('authStatus','بازیابی ورود آفلاین ممکن نشد: '+msg(e)+' برای ورود اولیه یا تازه‌سازی دسترسی، اینترنت را وصل کن.');
+     }
+   }else if(ok){
+     try{
+       const r=await client.auth.getSession();
+       if(r.data&&r.data.session)await onSignedIn(r.data.session.user,true);
+     }catch(e){
+       // اگر اتصال در حین شروع برنامه قطع شد، از حساب و دسترسی ذخیره‌شده همین دستگاه استفاده کن.
+       if(!navigator.onLine&&savedUser&&savedUser.id&&savedUser.email){
+         try{await onSignedIn(savedUser,true);say('netStatus','آفلاین — اطلاعات ذخیره‌شده همین دستگاه بازیابی شد.');}
+         catch(x){say('authStatus','بازیابی ورود آفلاین ممکن نشد: '+msg(x));}
+       }
+     }
+   }
+ }
  if(ok){
-   try{
-     const r=await client.auth.getSession();
-     if(signupVerifyMode)showSignupPassword();
-     else if(recoveryMode)showRecovery();
-     else if(navigator.onLine&&r.data&&r.data.session)await onSignedIn(r.data.session.user, true);
-   }catch(e){/* در حالت آفلاین، ورود فقط از فرم و پس از بررسی رمز انجام می‌شود. */}
    client.auth.onAuthStateChange((_e,session)=>{
-     if(!recoveryMode&&!signupVerifyMode&&session && (!currentUser || currentUser.id!==session.user.id)){ 
-       onSignedIn(session.user, true).catch(e=>say('authStatus',msg(e)));
+     if(!recoveryMode&&!signupVerifyMode&&session&&(!currentUser||currentUser.id!==session.user.id)){
+       onSignedIn(session.user,true).catch(e=>say('authStatus',msg(e)));
      }
    });
  }
