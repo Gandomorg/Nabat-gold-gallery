@@ -577,9 +577,10 @@ async function openGallery(id){
 async function onSignedIn(user, force=false){
  if(currentUser&&!force&&currentUser.id===user.id&&selectedGalleryId){await syncNow();return;}
  currentUser=user;try{localStorage.setItem('ledgerUser',JSON.stringify({id:user.id,email:user.email}))}catch(e){}
- if(!navigator.onLine){
+ const offlineNow=!navigator.onLine||!(await internetWorks());
+ if(offlineNow){
   let saved=null;try{saved=JSON.parse(localStorage.getItem('nabatAccess:'+user.id)||'null')}catch(e){}
-  if(!saved||!Array.isArray(saved.galleries))throw new Error('برای ورود آفلاین، دسترسی گالری این حساب قبلاً روی این دستگاه ذخیره نشده است. یک‌بار با اینترنت وارد شو.');
+  if(!saved||!Array.isArray(saved.galleries))throw new Error('اطلاعات دسترسی آفلاین این حساب روی این دستگاه پیدا نشد. یک‌بار با اینترنت وارد شو تا ذخیره شود.');
   isPlatformAdmin=!!saved.isPlatformAdmin;accessibleGalleries=saved.galleries||[];$('platformAdminBtn').classList.toggle('hidden',!isPlatformAdmin);$('setup').classList.remove('hidden');$('app').classList.add('hidden');
   ['loginView','signupView','signupPasswordView','gallerySelectView','requestGalleryView','platformAdminView'].forEach(id=>$(id).classList.add('hidden'));
   if(accessibleGalleries.length===1){await openGallery(accessibleGalleries[0].id);say('netStatus','آفلاین — فقط داده‌های ذخیره‌شده همین گالری نمایش داده می‌شود.');return;}
@@ -1220,7 +1221,8 @@ window.addEventListener('online',async()=>{
    const savedUser=cachedUser();
    // روی همین نصب، پس از یک ورود موفق قبلی، در حالت قطع اینترنت
    // نشست محلی و گالری‌های مجاز بازیابی می‌شوند؛ رمز دوباره پرسیده نمی‌شود.
-   if(!navigator.onLine&&savedUser&&savedUser.id&&savedUser.email){
+   const offlineAtStartup=!navigator.onLine||!(await internetWorks());
+   if(offlineAtStartup&&savedUser&&savedUser.id&&savedUser.email){
      try{
        await onSignedIn(savedUser,true);
        say('netStatus','آفلاین — حساب قبلی و اطلاعات ذخیره‌شده همین دستگاه بازیابی شد.');
