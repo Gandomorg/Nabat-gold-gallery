@@ -354,7 +354,7 @@ tbody tr:hover{background:#f0f6f2}
 </main>
 <button id="toTop" type="button" aria-label="بازگشت به بالا" title="بازگشت به بالا">↑</button>
 <footer><span id="workspaceFooter">گروه نرم‌افزاری دنیای مدرن</span> <span class="ver-small">آخرین ویرایش: <span data-ver>۱۷ آبان ۱۴۰۵، ساعت ۰۶:۴۴</span></span></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -476,7 +476,7 @@ $('sendSignupEmail').onclick=async()=>{try{
  }catch(e){$('authStatus').textContent='ثبت‌نام انجام نشد: '+rawMsg(e)+' | '+await explain(e);}};
 async function doLogout(){const n=queue.length;try{if(client)await client.auth.signOut()}catch(e){}try{const u=cachedUser();localStorage.removeItem('ledgerUser');if(u&&u.id)localStorage.removeItem('ledgerOfflineAuth:'+u.id)}catch(e){}currentUser=null;selectedGalleryId=null;selectedGalleryName=null;accessibleGalleries=[];isPlatformAdmin=false;$('workspaceBrand').textContent='گندم';$('workspaceSubtitle').textContent='مدیریت مستقل اطلاعات و حسابداری فروشگاه‌های طلا';$('workspaceFooter').textContent='گروه نرم‌افزاری دنیای مدرن';document.title='گندم';customers=[];transactions=[];entries=[];queue=[];flushing=false;['gallerySelectView','requestGalleryView','platformAdminView'].forEach(id=>$(id).classList.add('hidden'));$('platformAdminBtn').classList.add('hidden');$('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('setup').classList.remove('hidden');say('authStatus','خارج شدید.'+(n?' '+n+' تغییر همگام‌نشده روی این دستگاه می‌ماند و پس از ورود دوباره ارسال می‌شود.':''));window.scrollTo({top:0,behavior:'smooth'});}
 $('logout').onclick=doLogout;
-const CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+const CDN='supabase.js';
 const selRemap={};let entries=[],cfErr='',queue=[],tmpSeq=0,flushing=false,syncErr='';
 const cacheKey=()=>'ledgerCache:'+(currentUser&&currentUser.id)+':'+(selectedGalleryId||'none');
 const newTmp=()=>-(Date.now()*1000+(tmpSeq++%1000));
