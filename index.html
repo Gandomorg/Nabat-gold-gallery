@@ -1517,18 +1517,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 
-<style id="mw-splash-style">
-#mwSplash{position:fixed;inset:0;z-index:2147483647;background:#fff;display:flex;align-items:center;justify-content:center;opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
-#mwSplash.mw-hide{opacity:0;visibility:hidden;pointer-events:none}
-#mwSplash img{display:block;width:100%;height:100%;object-fit:contain}
-@media(prefers-reduced-motion:reduce){#mwSplash{transition:none}}
-</style>
-<div id="mwSplash" role="status" aria-label="Modern World Software Group">
- <img src="https://meysamadabi65.github.io/Atadent/modern_world_logo%20(1).gif" alt="Modern World Software Group">
-</div>
-<script id="mw-splash-script">
-(function(){var s=document.getElementById('mwSplash'),img=s&&s.querySelector('img');if(!s||!img)return;var timer;function hide(){s.classList.add('mw-hide');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},500)}function start(){clearTimeout(timer);timer=setTimeout(hide,3900)}if(img.complete&&img.naturalWidth)start();else{img.addEventListener('load',start,{once:true});img.addEventListener('error',function(){timer=setTimeout(hide,1200)},{once:true});timer=setTimeout(hide,10000)}})();
-</script>
+
 
 </body>
 </html>
