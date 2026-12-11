@@ -1212,6 +1212,7 @@ window.addEventListener('online',async()=>{
  }catch(e){return updateNet();}
  syncNow();
 });
+window.nabatStartupReady=false;
 (async()=>{
  let ok=true;
  try{setupClient();}catch(e){ok=false;say('authStatus',msg(e));}
@@ -1250,7 +1251,12 @@ window.addEventListener('online',async()=>{
      }
    });
  }
-})();
+})().catch(e=>{
+  try{$('loginView').classList.remove('hidden');$('app').classList.add('hidden');say('authStatus','آماده‌سازی برنامه با خطا روبه‌رو شد: '+msg(e));}catch(x){}
+}).finally(()=>{
+  window.nabatStartupReady=true;
+  window.dispatchEvent(new Event('nabat-startup-ready'));
+});
 // Inventory backed by Supabase; local cache is used for quick display and queued status changes.
 
 const invKey=()=> 'nabatShowcaseItems:'+(currentUser&&currentUser.id||'guest')+':'+(selectedGalleryId||'none');
