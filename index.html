@@ -902,7 +902,25 @@ function showInvoice(t){const c=customers.find(x=>String(x.id)===String(t.Custom
  document.body.appendChild(v);document.getElementById('invClose').onclick=()=>v.remove();document.getElementById('invPrint').onclick=()=>window.print();
  document.getElementById('invShare').onclick=async()=>{
   if(window.AndroidBridge && typeof AndroidBridge.shareInvoicePdf==='function'){
-   AndroidBridge.shareInvoicePdf();
+   const btn=document.getElementById('invShare'),oldText=btn.textContent;
+   btn.disabled=true;btn.textContent='در حال ساخت PDF…';
+   try{
+    const blob=await invoicePdf(v);
+    const fn='فاکتور-'+(code||'نبات')+'.pdf';
+    const dataUrl=await new Promise((resolve,reject)=>{
+     const reader=new FileReader();
+     reader.onload=()=>resolve(reader.result);
+     reader.onerror=()=>reject(new Error('خواندن فایل PDF ناموفق بود'));
+     reader.readAsDataURL(blob);
+    });
+    const base64=String(dataUrl).split(',')[1];
+    if(!base64)throw new Error('محتوای PDF خالی است');
+    AndroidBridge.shareInvoicePdf(base64,fn);
+   }catch(e){
+    alert('ساخت یا ارسال PDF ناموفق بود: '+(e&&e.message?e.message:e));
+   }finally{
+    btn.disabled=false;btn.textContent=oldText;
+   }
    return;
   }
   const btn=document.getElementById('invShare'),old=btn.textContent;btn.disabled=true;btn.textContent='در حال ساخت PDF…';
