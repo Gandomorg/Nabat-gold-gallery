@@ -94,6 +94,11 @@ td .rowbtn{width:auto;min-height:32px;margin:0 0 0 6px;padding:5px 11px;border-r
 .warn{padding:12px 14px;background:#fff9eb;border:1px solid #ecdcae;border-right:4px solid var(--gold);border-radius:var(--r-md);color:#6f5724;font-size:.88rem;line-height:1.85}
 .version-stamp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-3px 0 16px;padding:9px 12px;border:1px solid #eadcb4;border-radius:var(--r-md);background:#fdf9ee;color:#6e592b;font-size:.82rem}
 .version-stamp strong{color:var(--green-dark);font-size:.84rem;font-weight:800;margin-right:auto}
+.login-connection{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:#fff;font-size:.86rem}
+.login-connection .dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:#a1aaa5}
+.login-connection[data-state="ok"] .dot{background:#159568}
+.login-connection[data-state="bad"] .dot{background:#c43b32}
+.login-connection[data-state="checking"] .dot{background:#c18b26}
 .version-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px #b98a2e26}
 
 /* Tables */
@@ -181,6 +186,7 @@ tbody tr:hover{background:#f0f6f2}
   <span>آخرین ویرایش نرم‌افزار</span>
   <strong data-ver>۱۷ آبان ۱۴۰۵، ساعت ۰۶:۴۴</strong>
 </div>
+<div id="loginConnection" class="login-connection" data-state="checking" role="status" aria-live="polite"><span class="dot"></span><span id="loginNetStatus">در حال بررسی اتصال به سرور…</span><button id="checkLoginConnection" type="button" class="secondary" style="width:auto;min-height:34px;margin:0;padding:5px 12px">آزمایش مجدد</button></div>
 <div class="warn hidden">اطلاعات اتصال فقط در همین مرورگر ذخیره می‌شود. کلید <b>service_role</b> یا کلید مخفی را اینجا وارد نکنید؛ فقط Project URL و کلید عمومی publishable.</div>
 <div id="loginView">
 <div class="grid" style="margin-top:12px">
@@ -354,7 +360,7 @@ tbody tr:hover{background:#f0f6f2}
 </main>
 <button id="toTop" type="button" aria-label="بازگشت به بالا" title="بازگشت به بالا">↑</button>
 <footer><span id="workspaceFooter">گروه نرم‌افزاری دنیای مدرن</span> <span class="ver-small">آخرین ویرایش: <span data-ver>۱۷ آبان ۱۴۰۵، ساعت ۰۶:۴۴</span></span></footer>
-<script src="supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -390,6 +396,30 @@ function setupClient(){
  client=window.supabase.createClient(url,key);
  return client;
 }
+async function checkLoginConnection(){
+ const box=$('loginConnection'),label=$('loginNetStatus');
+ if(!box||!label)return;
+ box.dataset.state='checking';label.textContent='در حال بررسی اتصال به سرور…';
+ if(!navigator.onLine){box.dataset.state='bad';label.textContent='اینترنت دستگاه قطع است.';return;}
+ const url=$('url').value.trim().replace(/\/+$/,'');
+ const key=$('key').value.trim();
+ if(!url||!key){box.dataset.state='bad';label.textContent='تنظیمات اتصال کامل نیست.';return;}
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+ try{
+  const response=await fetch(url+'/auth/v1/settings',{method:'GET',headers:{apikey:key},cache:'no-store',signal:controller.signal});
+  clearTimeout(timer);
+  if(response.ok){box.dataset.state='ok';label.textContent='اتصال به سرور برقرار است.';}
+  else if(response.status===401||response.status===403){box.dataset.state='bad';label.textContent='سرور در دسترس است، اما کلید اتصال پذیرفته نشد ('+response.status+').';}
+  else{box.dataset.state='bad';label.textContent='سرور پاسخ داد، اما خطای HTTP '+response.status+' دریافت شد.';}
+ }catch(e){
+  clearTimeout(timer);box.dataset.state='bad';
+  label.textContent=e&&e.name==='AbortError'?'پاسخ سرور بیش از ۸ ثانیه طول کشید.':'ارتباط با سرور برقرار نشد؛ اینترنت، فیلترشکن یا دسترسی به سرور را بررسی کن.';
+ }
+}
+$('checkLoginConnection').onclick=checkLoginConnection;
+window.addEventListener('online',checkLoginConnection);
+window.addEventListener('offline',checkLoginConnection);
+
 function needClient(){ if(!client) setupClient(); return client; }
 function rawMsg(e){return e?.message || String(e || '');}
 const FRIENDLY_RULES=[
@@ -447,6 +477,7 @@ $('login').onclick=async()=>{
  try{
   say('authStatus','در حال ورود…');
   if(!navigator.onLine){if(await offlineLogin())return;throw new Error('اینترنت قطع است و حساب قبلاً روی این دستگاه ذخیره نشده؛ برای اولین ورود باید اینترنت وصل باشد.');}
+  if(!window.supabase&&!(await ensureLib()))throw new Error('کتابخانه اتصال بارگذاری نشد؛ دسترسی به CDN را بررسی کن.');
   const c=setupClient(),pw=$('password').value;
   const fa=pw.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   let r=null,acceptedPassword=null;for(const v of [...new Set([pw,pw.trim(),fa])]){r=await c.auth.signInWithPassword({email:em,password:v});if(!r.error){acceptedPassword=v;break;}if(!/invalid login/i.test(rawMsg(r.error)))break;}
@@ -476,7 +507,7 @@ $('sendSignupEmail').onclick=async()=>{try{
  }catch(e){$('authStatus').textContent='ثبت‌نام انجام نشد: '+rawMsg(e)+' | '+await explain(e);}};
 async function doLogout(){const n=queue.length;try{if(client)await client.auth.signOut()}catch(e){}try{const u=cachedUser();localStorage.removeItem('ledgerUser');if(u&&u.id)localStorage.removeItem('ledgerOfflineAuth:'+u.id)}catch(e){}currentUser=null;selectedGalleryId=null;selectedGalleryName=null;accessibleGalleries=[];isPlatformAdmin=false;$('workspaceBrand').textContent='گندم';$('workspaceSubtitle').textContent='مدیریت مستقل اطلاعات و حسابداری فروشگاه‌های طلا';$('workspaceFooter').textContent='گروه نرم‌افزاری دنیای مدرن';document.title='گندم';customers=[];transactions=[];entries=[];queue=[];flushing=false;['gallerySelectView','requestGalleryView','platformAdminView'].forEach(id=>$(id).classList.add('hidden'));$('platformAdminBtn').classList.add('hidden');$('loginView').classList.remove('hidden');$('app').classList.add('hidden');$('setup').classList.remove('hidden');say('authStatus','خارج شدید.'+(n?' '+n+' تغییر همگام‌نشده روی این دستگاه می‌ماند و پس از ورود دوباره ارسال می‌شود.':''));window.scrollTo({top:0,behavior:'smooth'});}
 $('logout').onclick=doLogout;
-const CDN='supabase.js';
+const CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const selRemap={};let entries=[],cfErr='',queue=[],tmpSeq=0,flushing=false,syncErr='';
 const cacheKey=()=>'ledgerCache:'+(currentUser&&currentUser.id)+':'+(selectedGalleryId||'none');
 const newTmp=()=>-(Date.now()*1000+(tmpSeq++%1000));
@@ -1237,7 +1268,8 @@ window.addEventListener('online',async()=>{
 window.nabatStartupReady=false;
 (async()=>{
  let ok=true;
- try{setupClient();}catch(e){ok=false;say('authStatus',msg(e));}
+ try{if(!window.supabase&&!(await ensureLib()))throw new Error('کتابخانه اتصال بارگذاری نشد؛ اینترنت یا دسترسی به CDN را بررسی کن.');setupClient();}catch(e){ok=false;say('authStatus',msg(e));}
+ checkLoginConnection();
  if(signupVerifyMode){showSignupPassword();}
  else if(recoveryMode){showRecovery();}
  else{
